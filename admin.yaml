@@ -1,0 +1,21 @@
+name: archipelago-admin
+
+services:
+  drizzle:
+    image: ghcr.io/drizzle-team/gateway:latest
+    environment:
+      PORT: 4983
+      STORE_PATH: /app
+      MASTERPASS: ${ADMIN_PASSWORD:?}
+    volumes: [drizzle:/app]
+    ports: ["127.0.0.1:14983:4983"]
+    restart: unless-stopped
+    logging: { driver: journald }
+
+volumes:
+  drizzle: {}
+
+networks:
+  default:
+    ipam:
+      config: [{ subnet: 172.28.1.0/24 }]

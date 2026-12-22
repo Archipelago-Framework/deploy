@@ -1,0 +1,37 @@
+{
+	grace_period 3s
+
+	# Let's Encrypt gives IP addresses only 6-day certificates, which Caddy renews by itself
+	cert_issuer acme {
+		profile shortlived
+	}
+	
+	default_sni {$VM_ADDRESS}
+}
+
+{$VM_ADDRESS} {
+	header X-Frame-Options DENY
+
+	@private not path /api/health
+	basic_auth @private {
+		archipelago {$SITE_PASSWORD_HASH}
+	}
+
+	handle_path /api/* {
+		@cross_site header Sec-Fetch-Site cross-site
+		respond @cross_site 403
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle {
+		root * /opt/archipelago/dashboard
+		header Cache-Control no-cache
+		encode
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$VM_ADDRESS}:4983 {
+	reverse_proxy 127.0.0.1:14983
+}
