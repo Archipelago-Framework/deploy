@@ -59,7 +59,8 @@ close_site() {
         sleep 1
         require_idle
     else
-        echo "The API is already down, so there is nothing to wait for."
+        [[ -z $(docker ps -q --filter label=app=archipelago) ]] || fail "The API is down but experiments are still running. Use 'Re-run failed jobs' once they end."
+        echo "The API is already down and no experiments are running."
         systemctl stop caddy
     fi
 }
@@ -127,4 +128,4 @@ main() {
 }
 
 # tee -p keeps going if the SSH connection drops, so a deploy never stops halfway.
-main 2>&1 | tee -ap deploy.log
+main 2>&1 | tee -p deploy.log

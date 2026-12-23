@@ -5,15 +5,15 @@ on:
   workflow_dispatch:
     inputs:
       dashboard:
-        description: "Dashboard: main, current or a commit SHA"
+        description: "Dashboard: main, current or SHA"
         default: main
         required: true
       backend:
-        description: "Backend: main, current or a commit SHA"
+        description: "Backend: main, current or SHA"
         default: main
         required: true
       runner:
-        description: "Runner: main, current or a commit SHA"
+        description: "Runner: main, current or SHA"
         default: main
         required: true
 
