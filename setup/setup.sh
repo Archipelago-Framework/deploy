@@ -29,8 +29,8 @@ saved() {
 [[ $EUID == 0 ]] || fail "Run this with sudo."
 [[ $(. /etc/os-release && echo "$ID $VERSION_ID") == "ubuntu 26.04" && $(uname -m) == x86_64 ]] || fail "This needs Ubuntu 26.04 on x86-64."
 
-address=${1:-$(saved VM_ADDRESS site.env)}
-[[ $address =~ ^[a-z0-9.-]+$ ]] || fail "Usage: sudo setup/setup.sh VM_ADDRESS 'SSH PUBLIC KEY'"
+domain=${1:-$(saved DOMAIN site.env)}
+[[ $domain =~ ^([a-z0-9-]+\.)+[a-z]+$ ]] || fail "Usage: sudo setup/setup.sh DOMAIN 'SSH PUBLIC KEY'"
 deploy_key=${2:-}
 
 export DEBIAN_FRONTEND=noninteractive
@@ -69,7 +69,7 @@ CRON
 
 echo
 echo "The VM is ready. Set these in the production environment on GitHub:"
-echo "  VM_ADDRESS    $address"
+echo "  DOMAIN        $domain"
 echo "  SSH_HOST_KEY  $(cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
 echo
-echo "Drizzle is at https://$address:4983, with ADMIN_PASSWORD from $app/secrets.env."
+echo "Drizzle is at https://$domain:4983, with ADMIN_PASSWORD from $app/secrets.env."

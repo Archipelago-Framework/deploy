@@ -24,9 +24,9 @@ api_ready() {
 }
 
 site_ready() {
-    local address
-    address=$(version VM_ADDRESS site.env)
-    curl -fsS --max-time 5 --connect-to "$address:443:127.0.0.1:443" "https://$address/api/health" 2>/dev/null | jq -e .ready >/dev/null
+    local domain
+    domain=$(version DOMAIN site.env)
+    curl -fsS --max-time 5 --connect-to "$domain:443:127.0.0.1:443" "https://$domain/api/health" 2>/dev/null | jq -e .ready >/dev/null
 }
 
 # Nothing in /health covers the workers, but a container that crashed has been restarted at least once.

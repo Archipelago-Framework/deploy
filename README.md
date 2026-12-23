@@ -6,7 +6,7 @@ This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup script
 
 ## VM Setup
 
-1. Create an Ubuntu 26.04 x86-64 VM (any provider works) with a static IP. Open ports 22, 80 and 443 to everyone, and restrict 4983 to your IP.
+1. Create an Ubuntu 26.04 x86-64 VM (any provider works) with a static IP, and point the domain's A record to it. Open ports 22, 80 and 443 to everyone, and restrict 4983 to your IP.
 
 2. Create a deploy key:
 
@@ -19,7 +19,7 @@ This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup script
    ```bash
    git clone https://github.com/Archipelago-Framework/deploy
    cd deploy
-   sudo setup/setup.sh VM_ADDRESS 'CONTENTS OF deploy.pem.pub'
+   sudo setup/setup.sh DOMAIN 'CONTENTS OF deploy.pem.pub'
    ```
 
 > **Note:** Save `deploy.pem` and the values the setup prints in the `production` environment on GitHub.
@@ -32,7 +32,7 @@ To initiate a deployment, run **Actions → Deploy → Run workflow** with `main
 
 ## View the Database (Drizzle Gateway)
 
-1. Open `https://VM_ADDRESS:4983` and log in with `ADMIN_PASSWORD` from `/opt/archipelago/secrets.env` on the VM.
+1. Open `https://DOMAIN:4983` and log in with `ADMIN_PASSWORD` from `/opt/archipelago/secrets.env` on the VM.
 2. Connect to `postgresql://archipelago:POSTGRES_PASSWORD@HOST_IP:5432/archipelago`, with the values from the same file.
 
 ## LICENSE

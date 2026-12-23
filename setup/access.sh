@@ -28,7 +28,7 @@ restrict,command="sudo $app/deploy.sh" $deploy_key
 KEY
     chown deploy /home/deploy/.ssh/authorized_keys
 fi
-[[ -s /home/deploy/.ssh/authorized_keys ]] || fail "Usage: sudo setup/setup.sh VM_ADDRESS 'SSH PUBLIC KEY'"
+[[ -s /home/deploy/.ssh/authorized_keys ]] || fail "Usage: sudo setup/setup.sh DOMAIN 'SSH PUBLIC KEY'"
 
 password_hash=$(saved SITE_PASSWORD_HASH site.env)
 if [[ -z $password_hash ]]; then
@@ -37,7 +37,7 @@ if [[ -z $password_hash ]]; then
     echo "Site login, shown only once: archipelago / $site_password"
 fi
 write_config "$app/site.env" 600 root <<SITE
-VM_ADDRESS=$address
+DOMAIN=$domain
 SITE_PASSWORD_HASH=$password_hash
 SITE
 site_changed=$changed

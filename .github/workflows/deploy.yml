@@ -107,7 +107,7 @@ jobs:
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - if: steps.existing.outputs.found != 'true'
-        run: docker buildx build --push --build-arg KERNELS=true -f "$DOCKERFILE" -t "$TAG" .
+        run: docker buildx build --push --build-arg BUILD_KERNELS=true -f "$DOCKERFILE" -t "$TAG" .
         env:
           DOCKERFILE: ${{ matrix.dockerfile }}
 
@@ -118,7 +118,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: https://${{ vars.VM_ADDRESS }}
+      url: https://${{ vars.DOMAIN }}
     permissions:
       contents: write
     env:
@@ -137,7 +137,7 @@ jobs:
       - name: Deploy over SSH
         run: .github/scripts/send.sh
         env:
-          VM_ADDRESS: ${{ vars.VM_ADDRESS }}
+          DOMAIN: ${{ vars.DOMAIN }}
           SSH_HOST_KEY: ${{ vars.SSH_HOST_KEY }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
       - name: Record deployed versions on production branch
