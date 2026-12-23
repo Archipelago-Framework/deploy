@@ -27,7 +27,7 @@ saved() {
 }
 
 [[ $EUID == 0 ]] || fail "Run this with sudo."
-[[ $(. /etc/os-release && echo "$ID $VERSION_ID") == "ubuntu 24.04" && $(uname -m) == x86_64 ]] || fail "This needs Ubuntu 24.04 on x86-64."
+[[ $(. /etc/os-release && echo "$ID $VERSION_ID") == "ubuntu 26.04" && $(uname -m) == x86_64 ]] || fail "This needs Ubuntu 26.04 on x86-64."
 
 address=${1:-$(saved VM_ADDRESS site.env)}
 [[ $address =~ ^[a-z0-9.-]+$ ]] || fail "Usage: sudo setup/setup.sh VM_ADDRESS 'SSH PUBLIC KEY'"

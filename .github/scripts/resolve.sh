@@ -31,7 +31,7 @@ summary_row() {
     local name=$1 repo=$2 old=$3 new=$4 change
     local url=https://github.com/$org/$repo
     if [[ -z $old ]]; then
-        change="first deploy"
+        change="initial deployment"
     elif [[ $old == "$new" ]]; then
         change="unchanged"
     else

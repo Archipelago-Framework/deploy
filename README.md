@@ -6,7 +6,7 @@ This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup script
 
 ## VM Setup
 
-1. Create an Ubuntu 24.04 x86-64 VM (any provider works) with a static IP. Open ports 22, 80 and 443 to everyone, and restrict 4983 to your IP.
+1. Create an Ubuntu 26.04 x86-64 VM (any provider works) with a static IP. Open ports 22, 80 and 443 to everyone, and restrict 4983 to your IP.
 
 2. Create a deploy key:
 
