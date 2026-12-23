@@ -1,0 +1,146 @@
+name: Deploy
+run-name: "Dashboard ${{ inputs.dashboard }}, backend ${{ inputs.backend }}, runner ${{ inputs.runner }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      dashboard:
+        description: "Dashboard: main, current or a commit SHA"
+        default: main
+        required: true
+      backend:
+        description: "Backend: main, current or a commit SHA"
+        default: main
+        required: true
+      runner:
+        description: "Runner: main, current or a commit SHA"
+        default: main
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve versions
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      dashboard: ${{ steps.versions.outputs.dashboard }}
+      backend: ${{ steps.versions.outputs.backend }}
+      runner: ${{ steps.versions.outputs.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: versions
+        run: .github/scripts/resolve.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DASHBOARD: ${{ inputs.dashboard }}
+          BACKEND: ${{ inputs.backend }}
+          RUNNER: ${{ inputs.runner }}
+
+  dashboard:
+    name: Build dashboard
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Archipelago-Framework/archipelago-dashboard
+          ref: ${{ needs.resolve.outputs.dashboard }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+        env:
+          HUSKY: 0
+      - run: bun run build
+        env:
+          VITE_BACKEND_URL: /api
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard
+          path: dist
+          if-no-files-found: error
+
+  image:
+    name: Build ${{ matrix.image }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { image: archipelago-backend, repo: archipelago-backend, sha: "${{ needs.resolve.outputs.backend }}", dockerfile: Dockerfile }
+          - { image: archipelago-runner, repo: dEA-runner, sha: "${{ needs.resolve.outputs.runner }}", dockerfile: docker/Dockerfile.runner }
+          - { image: archipelago-island, repo: dEA-runner, sha: "${{ needs.resolve.outputs.runner }}", dockerfile: docker/Dockerfile.island }
+    env:
+      TAG: ghcr.io/archipelago-framework/${{ matrix.image }}:${{ matrix.sha }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: existing
+        name: Find existing images from this commit
+        run: if docker manifest inspect "$TAG" >/dev/null 2>&1; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.existing.outputs.found != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Archipelago-Framework/${{ matrix.repo }}
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - if: steps.existing.outputs.found != 'true'
+        run: docker buildx build --push --build-arg KERNELS=true -f "$DOCKERFILE" -t "$TAG" .
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
+
+  deploy:
+    name: Deploy to VM
+    needs: [resolve, dashboard, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://${{ vars.VM_ADDRESS }}
+    permissions:
+      contents: write
+    env:
+      DASHBOARD: ${{ needs.resolve.outputs.dashboard }}
+      BACKEND: ${{ needs.resolve.outputs.backend }}
+      RUNNER: ${{ needs.resolve.outputs.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dashboard
+          path: ${{ runner.temp }}/release/dashboard
+      - name: Deploy over SSH
+        run: .github/scripts/send.sh
+        env:
+          VM_ADDRESS: ${{ vars.VM_ADDRESS }}
+          SSH_HOST_KEY: ${{ vars.SSH_HOST_KEY }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+      - name: Record deployed versions on production branch
+        run: .github/scripts/record.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
