@@ -2,7 +2,7 @@
 
 **Archipelago** is an explainability platform for distributed (island-model) evolutionary algorithms.
 
-This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup scripts, the service configuration and the GitHub Actions workflow that builds and deploys each version.
+This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup scripts, the service configuration, the integration tests and the GitHub Actions workflow that builds, tests and deploys each version.
 
 ## VM Setup
 
@@ -24,11 +24,30 @@ This repo deploys all of Archipelago to an Ubuntu VM. It has the VM setup script
 
 > **Note:** Save `deploy.pem` and the values the setup prints in the `production` environment on GitHub.
 
-If any changes outside `.github/` are made, run `git pull` and `sudo setup/setup.sh` again on the VM.
+If any changes outside `.github/` and `tests/` are made, run `git pull` and `sudo setup/setup.sh` again on the VM.
 
 ## Deploy
 
 To initiate a deployment, run **Actions → Deploy → Run workflow** with `main`, a commit SHA or `current` (keeps the deployed version) for each part, then check the changes and approve.
+
+## Integration Tests
+
+The tests start and test the full stack with temporary databases. To run them locally (needs Docker, uv, bun and Chrome):
+
+1. Build the dashboard in `archipelago-dashboard`:
+
+   ```bash
+   VITE_BACKEND_URL=/api bun run build
+   ```
+
+2. Run the tests in this repo with the commit SHAs of a backend and runner that were built by a deployment:
+
+   ```bash
+   cd tests
+   DASHBOARD=/path/to/archipelago-dashboard/dist BACKEND=SHA RUNNER=SHA uv run pytest
+   ```
+
+> **Note:** Set `DEPLOYED_BACKEND` and `DEPLOYED_RUNNER` as well to test an update from those versions. Without `BACKEND` and `RUNNER`, the tests use local images tagged `local`.
 
 ## View the Database (Drizzle Gateway)
 
