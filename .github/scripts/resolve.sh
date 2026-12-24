@@ -47,15 +47,16 @@ deployed_dashboard=$(sed -n 's/^DASHBOARD=//p' <<<"$deployed")
 deployed_backend=$(sed -n 's/^BACKEND=//p' <<<"$deployed")
 deployed_runner=$(sed -n 's/^RUNNER=//p' <<<"$deployed")
 
-dashboard=$(resolve archipelago-dashboard "$DASHBOARD" "$deployed_dashboard")
-backend=$(resolve archipelago-backend "$BACKEND" "$deployed_backend")
-runner=$(resolve dEA-runner "$RUNNER" "$deployed_runner")
+dashboard=$(resolve archipelago-dashboard "${DASHBOARD:?}" "$deployed_dashboard")
+backend=$(resolve archipelago-backend "${BACKEND:?}" "$deployed_backend")
+runner=$(resolve dEA-runner "${RUNNER:?}" "$deployed_runner")
 
 require_ci archipelago-dashboard "$dashboard"
 require_ci archipelago-backend "$backend"
 require_ci dEA-runner "$runner"
 
-printf '%s\n' "dashboard=$dashboard" "backend=$backend" "runner=$runner" >>"$GITHUB_OUTPUT"
+printf '%s\n' "dashboard=$dashboard" "backend=$backend" "runner=$runner" \
+    "deployed_backend=$deployed_backend" "deployed_runner=$deployed_runner" >>"$GITHUB_OUTPUT"
 {
     echo "| | Deployed | New | Commits |"
     echo "|---|---|---|---|"
